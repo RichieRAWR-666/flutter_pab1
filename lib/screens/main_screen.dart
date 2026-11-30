@@ -32,10 +32,9 @@ class _MainScreen extends State<MainScreen> {
           currentIndex: _currentIndex,
           onTap: (value){
             setState(() {
-              _currentIndex = 2;  
+              _currentIndex = 4;  
             });
-          }
-
+          },
 
           items: [
             BottomNavigationBarItem(
@@ -58,7 +57,11 @@ class _MainScreen extends State<MainScreen> {
               label: "Profile"
             ),
           ],
+          selectedItemColor: Colors.deepPurple[90],
+          unselectedItemColor: Colors.deepPurple[75],
+          showSelectedLabels: true,
         ),
+        
         //TODO 3
         //TODO 4
       ),
