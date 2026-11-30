@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_pab1/models/candi_data.dart';
 import 'package:flutter_pab1/screens/detail_screen.dart';
 import 'package:flutter_pab1/screens/home_screen.dart';
+import 'package:flutter_pab1/screens/main_screen.dart';
 import 'package:flutter_pab1/screens/profile_screen.dart';
 import 'package:flutter_pab1/screens/search_screen.dart';
 import 'package:flutter_pab1/screens/sign_in_screen.dart';
@@ -44,7 +45,7 @@ class MyApp extends StatelessWidget {
         useMaterial3: true,
       ),
 
-      home: HomeScreen(),
+      home: MainScreen(),
     );
   }
 }
