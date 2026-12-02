@@ -32,7 +32,7 @@ class _MainScreen extends State<MainScreen> {
           currentIndex: _currentIndex,
           onTap: (value){
             setState(() {
-              _currentIndex = 2;  
+              _currentIndex = value;  
             });
           },
 

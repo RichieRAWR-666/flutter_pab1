@@ -31,8 +31,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final favoriteCount = context.watch<FavoriteProvider>().count;
-    final auth = context.watch<AuthProvider>();
+    // final favoriteCount = context.watch<FavoriteProvider>().count;
+    // final auth = context.watch<AuthProvider>();
 
     return Scaffold(
       body: Stack(
