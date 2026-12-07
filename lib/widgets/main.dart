@@ -6,6 +6,7 @@ import 'package:flutter_pab1/screens/main_screen.dart';
 import 'package:flutter_pab1/screens/profile_screen.dart';
 import 'package:flutter_pab1/screens/search_screen.dart';
 import 'package:flutter_pab1/screens/sign_in_screen.dart';
+import 'package:flutter_pab1/screens/sign_up_screen.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/favorite_provider.dart';
@@ -45,7 +46,7 @@ class MyApp extends StatelessWidget {
         useMaterial3: true,
       ),
 
-      home: MainScreen(),
+      home: SignUpScreen(),
     );
   }
 }
