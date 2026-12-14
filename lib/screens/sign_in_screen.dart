@@ -100,7 +100,7 @@ class _SignInScreenState extends State<SignInScreen> {
                   // TODO 7. ElevatedButton Sign In
                   const SizedBox(height: 20),
                   ElevatedButton(
-                    onPressed: () {},
+                    onPressed: _signIn,
                     child: const Text('Sign In'),
                   ),
                   // TODO: 8. Pasang TextButton Sign Up

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SignUpScreen extends StatefulWidget {
-  const new({super.key});
+  const SignUpScreen({super.key});
 
   @override
   State<SignUpScreen> createState() => _SignUpScreenState();
@@ -17,40 +17,45 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final TextEditingController _namaController = TextEditingController();
 
   String _errorText = '';
-  bool _isSignedIn = false;
   bool _obscurePassword = true;
 
-//TODO 1. membuat fungsi _signUp
-  void SignUp() async{
+  // TODO 1. Membuat fungsi Sign Up
+  Future<void> _signUp() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
+
     String name = _namaController.text.trim();
-    String username= _usernameController.text.trim();
+    String username = _usernameController.text.trim();
     String password = _passwordController.text.trim();
 
-    if(password.length<8 || !password.contains(RegExp(r'[A-Z]'))
-          || !password.contains(RegExp(r'[a-z]'))
-          || !password.contains(RegExp(r'[0-9]'))
-          || !password.contains(RegExp(r'[@#$%^&*(),.?":{}|<>]'))
-        ){
-
+    // Validasi kolom kosong
+    if (name.isEmpty || username.isEmpty || password.isEmpty) {
       setState(() {
-        _errorText =
-        "Minimal 8 karakter, ada huruf kapital, ada huruf kecil, dan ada karakter khusus";
+        _errorText = 'Semua kolom harus diisi!';
       });
       return;
     }
-    
 
-    // print('Sign Up berhasil');
-    // print('Name : $name');
-    // print('Nama Pengguna : $username');
-    // print('Password : $password');
-    prefs.setString('fulname', name);
-    prefs.setString('username', username);
-    prefs.setString('password', password);
+    if (password.length < 8 ||
+        !password.contains(RegExp(r'[A-Z]')) ||
+        !password.contains(RegExp(r'[a-z]')) ||
+        !password.contains(RegExp(r'[0-9]')) ||
+        !password.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'))) {
+      setState(() {
+        _errorText =
+            'Minimal 8 karakter, harus ada huruf kapital, '
+            'huruf kecil, angka, dan karakter khusus!';
+      });
+      return;
+    }
+    // Simpan data pengguna
+    await prefs.setString('fullname', name);
+    await prefs.setString('username', username);
+    await prefs.setString('password', password);
 
+    if (!mounted) return;
+
+    // Pindah ke halaman Sign In
     Navigator.pushReplacementNamed(context, '/signin');
-
   }
 
   @override
@@ -61,43 +66,45 @@ class _SignUpScreenState extends State<SignUpScreen> {
     super.dispose();
   }
 
-
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Sing In')),
+      appBar: AppBar(title: const Text('Sign Up')),
       body: Center(
         child: SingleChildScrollView(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Form(
               child: Column(
-                // TODO: 4. Atur alignment
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // TODO 5. TextFormField nama pengguna
+                  // TODO 2. TextFormField Nama
                   TextFormField(
                     controller: _namaController,
                     decoration: const InputDecoration(
-                      labelText: 'Nama ',
+                      labelText: 'Nama',
                       border: OutlineInputBorder(),
                     ),
                   ),
+
                   const SizedBox(height: 20),
 
+                  // TODO 3. TextFormField Username
                   TextFormField(
                     controller: _usernameController,
                     decoration: const InputDecoration(
-                      labelText: 'Nama pengguna ',
+                      labelText: 'Nama Pengguna',
                       border: OutlineInputBorder(),
                     ),
                   ),
-                  // TODO 6. TextFormField kata sandi
+
                   const SizedBox(height: 20),
+
+                  // TODO 4. TextFormField Password
                   TextFormField(
                     controller: _passwordController,
+                    obscureText: _obscurePassword,
                     decoration: InputDecoration(
                       labelText: 'Kata Sandi',
                       errorText: _errorText.isNotEmpty ? _errorText : null,
@@ -107,7 +114,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           setState(() {
                             _obscurePassword = !_obscurePassword;
                           });
-                        }, // diisi setelah jadi Stateful
+                        },
                         icon: Icon(
                           _obscurePassword
                               ? Icons.visibility_off
@@ -115,19 +122,19 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         ),
                       ),
                     ),
-                    obscureText: _obscurePassword,
                   ),
 
-                  // TODO 7. ElevatedButton Sign In
                   const SizedBox(height: 20),
+
+                  // TODO 5. Tombol Sign Up
                   ElevatedButton(
-                    onPressed: () {
-                      SignUp();
-                    },
+                    onPressed: _signUp,
                     child: const Text('Sign Up'),
                   ),
-                  // TODO: 8. Pasang TextButton Sign Up
+
                   const SizedBox(height: 10),
+
+                  // TODO 6. Link menuju Sign In
                   RichText(
                     text: TextSpan(
                       text: 'Sudah punya akun? ',
@@ -137,12 +144,18 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       ),
                       children: [
                         TextSpan(
-                          text: '(Login) di sini.',
+                          text: 'Login di sini.',
                           style: const TextStyle(
                             color: Colors.blue,
                             decoration: TextDecoration.underline,
                           ),
-                          recognizer: TapGestureRecognizer()..onTap = () {},
+                          recognizer: TapGestureRecognizer()
+                            ..onTap = () {
+                              Navigator.pushReplacementNamed(
+                                context,
+                                '/signin',
+                              );
+                            },
                         ),
                       ],
                     ),
