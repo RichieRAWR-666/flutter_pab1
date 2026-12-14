@@ -151,10 +151,16 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           ),
                           recognizer: TapGestureRecognizer()
                             ..onTap = () {
-                              Navigator.pushReplacementNamed(
-                                context,
-                                '/signin',
+                              // Menampilkan pesan berhasil
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Sign Up Berhasil!'),
+                                  backgroundColor: Colors.green,
+                                ),
                               );
+
+                              // Pindah ke halaman Sign In
+                              Navigator.pushReplacementNamed(context, '/sigin');
                             },
                         ),
                       ],

@@ -15,56 +15,64 @@ class _SignInScreenState extends State<SignInScreen> {
   final TextEditingController _passwordController = TextEditingController();
 
   String _errorText = '';
-  bool _isSignedIn = false;
   bool _obscurePassword = true;
 
-  void _signIn() async {
+  // Fungsi Sign In
+  Future<void> _signIn() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
+
     final String savedUsername = prefs.getString('username') ?? '';
+
     final String savedPassword = prefs.getString('password') ?? '';
+
     final String enteredUsername = _usernameController.text.trim();
+
     final String enteredPassword = _passwordController.text.trim();
 
+    // Validasi kolom kosong
     if (enteredUsername.isEmpty || enteredPassword.isEmpty) {
       setState(() {
-        _errorText = 'error';
+        _errorText = 'Semua kolom harus diisi!';
       });
+      return;
     }
 
-    if (savedUsername == enteredUsername && enteredPassword == savedPassword) {
-      _errorText = '';
-      _isSignedIn = true;
-      prefs.setBool('isSignIn', true);
+    // Memeriksa username dan password
+    if (savedUsername == enteredUsername && savedPassword == enteredPassword) {
+      await prefs.setBool('isSignedIn', true);
 
-      WidgetsBinding.instance.addPersistentFrameCallback((_) {
-        Navigator.of(context).popUntil((Route) => Route.isFirst);
-      });
+      if (!mounted) return;
 
-      WidgetsBinding.instance.addPersistentFrameCallback((_) {
-        Navigator.pushReplacementNamed(context, '/');
-      });
+      // Kembali ke halaman utama
+      Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
     } else {
       setState(() {
-        _errorText = "error";
+        _errorText = 'Username atau password salah!';
       });
     }
   }
 
   @override
+  void dispose() {
+    _usernameController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Sing In')),
+      appBar: AppBar(title: const Text('Sign In')),
       body: Center(
         child: SingleChildScrollView(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Form(
               child: Column(
-                // TODO: 4. Atur alignment
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // TODO 5. TextFormField nama pengguna
+                  // TextFormField Username
                   TextFormField(
                     controller: _usernameController,
                     decoration: const InputDecoration(
@@ -72,11 +80,13 @@ class _SignInScreenState extends State<SignInScreen> {
                       border: OutlineInputBorder(),
                     ),
                   ),
+
                   const SizedBox(height: 20),
-                  // TODO 6. TextFormField kata sandi
-                  const SizedBox(height: 20),
+
+                  // TextFormField Password
                   TextFormField(
                     controller: _passwordController,
+                    obscureText: _obscurePassword,
                     decoration: InputDecoration(
                       labelText: 'Kata Sandi',
                       errorText: _errorText.isNotEmpty ? _errorText : null,
@@ -86,7 +96,7 @@ class _SignInScreenState extends State<SignInScreen> {
                           setState(() {
                             _obscurePassword = !_obscurePassword;
                           });
-                        }, // diisi setelah jadi Stateful
+                        },
                         icon: Icon(
                           _obscurePassword
                               ? Icons.visibility_off
@@ -94,17 +104,19 @@ class _SignInScreenState extends State<SignInScreen> {
                         ),
                       ),
                     ),
-                    obscureText: _obscurePassword,
                   ),
 
-                  // TODO 7. ElevatedButton Sign In
                   const SizedBox(height: 20),
+
+                  // Tombol Sign In
                   ElevatedButton(
                     onPressed: _signIn,
                     child: const Text('Sign In'),
                   ),
-                  // TODO: 8. Pasang TextButton Sign Up
+
                   const SizedBox(height: 10),
+
+                  // Link menuju Sign Up
                   RichText(
                     text: TextSpan(
                       text: 'Belum punya akun? ',
@@ -121,7 +133,7 @@ class _SignInScreenState extends State<SignInScreen> {
                           ),
                           recognizer: TapGestureRecognizer()
                             ..onTap = () {
-                              Navigator.pushNamed(context, '/signout');
+                              Navigator.pushNamed(context, '/signup');
                             },
                         ),
                       ],

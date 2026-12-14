@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_pab1/models/candi.dart';
-import 'package:flutter_pab1/providers/favorite_provider.dart';
 import 'package:flutter_pab1/screens/profile_screen.dart';
-import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class DetailScreen extends StatefulWidget {
@@ -17,53 +15,68 @@ class DetailScreen extends StatefulWidget {
 class _DetailScreenState extends State<DetailScreen> {
   bool _isFavorite = false;
   bool _isSignedIn = false;
+  bool _isChecking = true;
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
-    _checkSignInStatus();
-    _loadFavoriteStatus();
+    _loadData();
   }
 
-  void _checkSignInStatus() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
+  // Memeriksa status login dan Favorite
+  Future<void> _loadData() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+
     bool signedIn = prefs.getBool('isSignedIn') ?? false;
-    setState(() {
-      _isSignedIn = signedIn;
-    });
-  }
 
-  void _loadFavoriteStatus() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
     bool favorite = prefs.getBool('favorite_${widget.candi.name}') ?? false;
 
+    if (!mounted) return;
+
     setState(() {
+      _isSignedIn = signedIn;
       _isFavorite = favorite;
+      _isChecking = false;
     });
   }
 
+  // Fungsi untuk menambah atau menghapus Favorite
   Future<void> _toggleFavorite() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (_isChecking) return;
+
+    // Memeriksa apakah pengguna sudah login
     if (!_isSignedIn) {
-      WidgetsBinding.instance.addPersistentFrameCallback((_) {
-        Navigator.pushReplacementNamed(context, '/sigin');
-      });
+      Navigator.pushNamed(context, '/signin');
       return;
     }
-    bool favoriteStatus = !_isFavorite;
-    prefs.setBool('favorite_${widget.candi.name}', favoriteStatus);
+
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+
+    bool newFavoriteStatus = !_isFavorite;
+
+    // Menyimpan status Favorite
+    await prefs.setBool('favorite_${widget.candi.name}', newFavoriteStatus);
+
+    if (!mounted) return;
+
     setState(() {
-      _isFavorite = favoriteStatus;
+      _isFavorite = newFavoriteStatus;
     });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          newFavoriteStatus
+              ? '${widget.candi.name} ditambahkan ke Favorite'
+              : '${widget.candi.name} dihapus dari Favorite',
+        ),
+        duration: const Duration(seconds: 1),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final isFav = context.watch<FavoriteProvider>().isFavorite(
-      widget.candi.name,
-    );
-
     return Scaffold(
       body: SingleChildScrollView(
         child: Padding(
@@ -86,6 +99,8 @@ class _DetailScreenState extends State<DetailScreen> {
                       ),
                     ),
                   ),
+
+                  // Tombol kembali
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
@@ -107,13 +122,15 @@ class _DetailScreenState extends State<DetailScreen> {
                 ],
               ),
 
-              // Detail Info
+              // Detail Informasi
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 16),
+
+                    // Nama Candi dan Tombol Favorite
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -126,26 +143,20 @@ class _DetailScreenState extends State<DetailScreen> {
                             ),
                           ),
                         ),
+
                         IconButton(
-                          onPressed: () {
-                            _loadFavoriteStatus();
-                            _toggleFavorite();
-                          },
+                          onPressed: _toggleFavorite,
                           icon: Icon(
-                            _isSignedIn && _isFavorite
+                            _isFavorite
                                 ? Icons.favorite
                                 : Icons.favorite_border,
-                            color: _isSignedIn && _isFavorite
-                                ? Colors.red
-                                : null,
-                            // isFav ? Icons.favorite : Icons.favorite_border,
-                            // color: isFav ? Colors.red : null,
+                            color: _isFavorite ? Colors.red : null,
                           ),
                         ),
                       ],
                     ),
 
-                    // Informasi Candi
+                    // Informasi Lokasi
                     Row(
                       children: [
                         const Icon(Icons.place, color: Colors.red),
@@ -160,6 +171,8 @@ class _DetailScreenState extends State<DetailScreen> {
                         Expanded(child: Text(': ${widget.candi.location}')),
                       ],
                     ),
+
+                    // Informasi Tahun Dibangun
                     Row(
                       children: [
                         const Icon(Icons.calendar_month, color: Colors.blue),
@@ -168,6 +181,8 @@ class _DetailScreenState extends State<DetailScreen> {
                         Expanded(child: Text(': ${widget.candi.built}')),
                       ],
                     ),
+
+                    // Informasi Tipe
                     Row(
                       children: [
                         const Icon(Icons.house, color: Colors.green),
@@ -178,7 +193,9 @@ class _DetailScreenState extends State<DetailScreen> {
                     ),
 
                     const SizedBox(height: 16),
+
                     Divider(color: Colors.deepPurple.shade100),
+
                     const SizedBox(height: 16),
 
                     // Deskripsi
@@ -191,7 +208,9 @@ class _DetailScreenState extends State<DetailScreen> {
                         ),
                       ),
                     ),
+
                     const SizedBox(height: 16),
+
                     Text(widget.candi.description),
 
                     const SizedBox(height: 16),
@@ -203,6 +222,7 @@ class _DetailScreenState extends State<DetailScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Divider(color: Colors.deepPurple.shade100),
+
                           const Text(
                             'Galeri',
                             style: TextStyle(
@@ -210,6 +230,7 @@ class _DetailScreenState extends State<DetailScreen> {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
+
                           const SizedBox(height: 10),
 
                           // Galeri gambar horizontal
@@ -266,6 +287,7 @@ class _DetailScreenState extends State<DetailScreen> {
                           ),
 
                           const SizedBox(height: 4),
+
                           const Center(
                             child: Text(
                               'Tap untuk Memperbesar',
@@ -285,6 +307,8 @@ class _DetailScreenState extends State<DetailScreen> {
           ),
         ),
       ),
+
+      // Tombol Profile
       floatingActionButton: FloatingActionButton(
         onPressed: () {
           Navigator.push(
