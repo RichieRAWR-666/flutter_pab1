@@ -2,65 +2,58 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class SignUpScreen extends StatefulWidget {
-  const SignUpScreen({super.key});
+class SignInScreen extends StatefulWidget {
+  const SignInScreen({super.key});
 
   @override
-  State<SignUpScreen> createState() => _SignUpScreenState();
+  State<SignInScreen> createState() => _SignInScreenState();
 }
 
-class _SignUpScreenState extends State<SignUpScreen> {
+class _SignInScreenState extends State<SignInScreen> {
   final TextEditingController _usernameController = TextEditingController();
 
   final TextEditingController _passwordController = TextEditingController();
 
-  final TextEditingController _namaController = TextEditingController();
-
   String _errorText = '';
   bool _obscurePassword = true;
 
-  // TODO 1. Membuat fungsi Sign Up
-  Future<void> _signUp() async {
+  // Fungsi Sign In
+  Future<void> _signIn() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
 
-    String name = _namaController.text.trim();
-    String username = _usernameController.text.trim();
-    String password = _passwordController.text.trim();
+    final String savedUsername = prefs.getString('username') ?? '';
+
+    final String savedPassword = prefs.getString('password') ?? '';
+
+    final String enteredUsername = _usernameController.text.trim();
+
+    final String enteredPassword = _passwordController.text.trim();
 
     // Validasi kolom kosong
-    if (name.isEmpty || username.isEmpty || password.isEmpty) {
+    if (enteredUsername.isEmpty || enteredPassword.isEmpty) {
       setState(() {
         _errorText = 'Semua kolom harus diisi!';
       });
       return;
     }
 
-    if (password.length < 8 ||
-        !password.contains(RegExp(r'[A-Z]')) ||
-        !password.contains(RegExp(r'[a-z]')) ||
-        !password.contains(RegExp(r'[0-9]')) ||
-        !password.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'))) {
+    // Memeriksa username dan password
+    if (savedUsername == enteredUsername && savedPassword == enteredPassword) {
+      await prefs.setBool('isSignedIn', true);
+
+      if (!mounted) return;
+
+      // Kembali ke halaman utama
+      Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
+    } else {
       setState(() {
-        _errorText =
-            'Minimal 8 karakter, harus ada huruf kapital, '
-            'huruf kecil, angka, dan karakter khusus!';
+        _errorText = 'Username atau password salah!';
       });
-      return;
     }
-    // Simpan data pengguna
-    await prefs.setString('fullname', name);
-    await prefs.setString('username', username);
-    await prefs.setString('password', password);
-
-    if (!mounted) return;
-
-    // Pindah ke halaman Sign In
-    Navigator.pushReplacementNamed(context, '/signin');
   }
 
   @override
   void dispose() {
-    _namaController.dispose();
     _usernameController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -69,7 +62,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Sign Up')),
+      appBar: AppBar(title: const Text('Sign In')),
       body: Center(
         child: SingleChildScrollView(
           child: Padding(
@@ -79,18 +72,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // TODO 2. TextFormField Nama
-                  TextFormField(
-                    controller: _namaController,
-                    decoration: const InputDecoration(
-                      labelText: 'Nama',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  // TODO 3. TextFormField Username
+                  // TextFormField Username
                   TextFormField(
                     controller: _usernameController,
                     decoration: const InputDecoration(
@@ -101,7 +83,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
                   const SizedBox(height: 20),
 
-                  // TODO 4. TextFormField Password
+                  // TextFormField Password
                   TextFormField(
                     controller: _passwordController,
                     obscureText: _obscurePassword,
@@ -126,41 +108,32 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
                   const SizedBox(height: 20),
 
-                  // TODO 5. Tombol Sign Up
+                  // Tombol Sign In
                   ElevatedButton(
-                    onPressed: _signUp,
-                    child: const Text('Sign Up'),
+                    onPressed: _signIn,
+                    child: const Text('Sign In'),
                   ),
 
                   const SizedBox(height: 10),
 
-                  // TODO 6. Link menuju Sign In
+                  // Link menuju Sign Up
                   RichText(
                     text: TextSpan(
-                      text: 'Sudah punya akun? ',
+                      text: 'Belum punya akun? ',
                       style: const TextStyle(
                         fontSize: 16,
                         color: Colors.deepPurple,
                       ),
                       children: [
                         TextSpan(
-                          text: 'Login di sini.',
+                          text: 'Daftar di sini.',
                           style: const TextStyle(
                             color: Colors.blue,
                             decoration: TextDecoration.underline,
                           ),
                           recognizer: TapGestureRecognizer()
                             ..onTap = () {
-                              // Menampilkan pesan berhasil
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Sign Up Berhasil!'),
-                                  backgroundColor: Colors.green,
-                                ),
-                              );
-
-                              // Pindah ke halaman Sign In
-                              Navigator.pushReplacementNamed(context, '/sigin');
+                              Navigator.pushNamed(context, '/signup');
                             },
                         ),
                       ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_pab1/providers/auth_provider.dart';
 import 'package:flutter_pab1/providers/favorite_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -16,6 +17,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String fullName = 'Nathaniel Richie';
   String userName = 'chieboo';
   int favoriteCandiCount = 6;
+
+  void showProfile() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    isSignedIn = prefs.getBool("isSignedin") ?? false;
+
+    setState(() {
+      fullName = prefs.getString("fullname") ??'';
+      userName = prefs.getString("username") ??'';
+    });
+  }
+
+  @override
+  void initState() {
+    // TODO: implement initState
+    super.initState();
+    showProfile();
+  }
+
 
   void signIn() {
     // setState(() {

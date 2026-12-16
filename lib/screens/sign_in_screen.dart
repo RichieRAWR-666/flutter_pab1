@@ -1,59 +1,127 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:encrypt/encrypt.dart' as encrypt;
 
-class SignInScreen extends StatefulWidget {
-  const SignInScreen({super.key});
+class SignUpScreen extends StatefulWidget {
+  const SignUpScreen({super.key});
 
   @override
-  State<SignInScreen> createState() => _SignInScreenState();
+  State<SignUpScreen> createState() => _SignUpScreenState();
 }
 
-class _SignInScreenState extends State<SignInScreen> {
-  final TextEditingController _usernameController = TextEditingController();
+class _SignUpScreenState extends State<SignUpScreen> {
+  final TextEditingController _usernameController =
+      TextEditingController();
 
-  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _passwordController =
+      TextEditingController();
+
+  final TextEditingController _namaController =
+      TextEditingController();
 
   String _errorText = '';
   bool _obscurePassword = true;
 
-  // Fungsi Sign In
-  Future<void> _signIn() async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
+  // Fungsi Sign Up dengan enkripsi AES
+  Future<void> _signUp() async {
+    final SharedPreferences prefs =
+        await SharedPreferences.getInstance();
 
-    final String savedUsername = prefs.getString('username') ?? '';
-
-    final String savedPassword = prefs.getString('password') ?? '';
-
-    final String enteredUsername = _usernameController.text.trim();
-
-    final String enteredPassword = _passwordController.text.trim();
+    String name = _namaController.text.trim();
+    String username = _usernameController.text.trim();
+    String password = _passwordController.text.trim();
 
     // Validasi kolom kosong
-    if (enteredUsername.isEmpty || enteredPassword.isEmpty) {
+    if (name.isEmpty || username.isEmpty || password.isEmpty) {
       setState(() {
         _errorText = 'Semua kolom harus diisi!';
       });
       return;
     }
 
-    // Memeriksa username dan password
-    if (savedUsername == enteredUsername && savedPassword == enteredPassword) {
-      await prefs.setBool('isSignedIn', true);
+    // Validasi password
+    if (password.length < 8 ||
+        !password.contains(RegExp(r'[A-Z]')) ||
+        !password.contains(RegExp(r'[a-z]')) ||
+        !password.contains(RegExp(r'[0-9]')) ||
+        !password.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'))) {
+      setState(() {
+        _errorText =
+            'Minimal 8 karakter, harus ada huruf kapital, '
+            'huruf kecil, angka, dan karakter khusus!';
+      });
+      return;
+    }
+
+    try {
+      // Membuat Key dan Initialization Vector
+      final encrypt.Key key = encrypt.Key.fromLength(32);
+      final iv = encrypt.IV.fromLength(16);
+
+      // Membuat encrypter dengan algoritma AES
+      final encrypter = encrypt.Encrypter(
+        encrypt.AES(key),
+      );
+
+      // Mengenkripsi username dan password
+      final encryptedUsername = encrypter.encrypt(
+        username,
+        iv: iv,
+      );
+
+      final encryptedPassword = encrypter.encrypt(
+        password,
+        iv: iv,
+      );
+
+      // Simpan data pengguna
+      await prefs.setString('fullname', name);
+
+      // Simpan data yang sudah dienkripsi dalam Base64
+      await prefs.setString(
+        'username',
+        encryptedUsername.base64,
+      );
+
+      await prefs.setString(
+        'password',
+        encryptedPassword.base64,
+      );
+
+      // Simpan Key dan IV untuk proses dekripsi
+      await prefs.setString('key', key.base64);
+      await prefs.setString('iv', iv.base64);
 
       if (!mounted) return;
 
-      // Kembali ke halaman utama
-      Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
-    } else {
       setState(() {
-        _errorText = 'Username atau password salah!';
+        _errorText = '';
       });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Sign Up Berhasil!'),
+          backgroundColor: Colors.green,
+        ),
+      );
+
+      // Pindah ke halaman Sign In
+      Navigator.pushReplacementNamed(context, '/signin');
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _errorText = 'Terjadi kesalahan saat mendaftar!';
+      });
+
+      debugPrint('Error Sign Up: $e');
     }
   }
 
   @override
   void dispose() {
+    _namaController.dispose();
     _usernameController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -62,7 +130,9 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Sign In')),
+      appBar: AppBar(
+        title: const Text('Sign Up'),
+      ),
       body: Center(
         child: SingleChildScrollView(
           child: Padding(
@@ -72,7 +142,18 @@ class _SignInScreenState extends State<SignInScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // TextFormField Username
+                  // Input Nama
+                  TextFormField(
+                    controller: _namaController,
+                    decoration: const InputDecoration(
+                      labelText: 'Nama',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // Input Username
                   TextFormField(
                     controller: _usernameController,
                     decoration: const InputDecoration(
@@ -83,13 +164,14 @@ class _SignInScreenState extends State<SignInScreen> {
 
                   const SizedBox(height: 20),
 
-                  // TextFormField Password
+                  // Input Password
                   TextFormField(
                     controller: _passwordController,
                     obscureText: _obscurePassword,
                     decoration: InputDecoration(
                       labelText: 'Kata Sandi',
-                      errorText: _errorText.isNotEmpty ? _errorText : null,
+                      errorText:
+                          _errorText.isNotEmpty ? _errorText : null,
                       border: const OutlineInputBorder(),
                       suffixIcon: IconButton(
                         onPressed: () {
@@ -108,32 +190,35 @@ class _SignInScreenState extends State<SignInScreen> {
 
                   const SizedBox(height: 20),
 
-                  // Tombol Sign In
+                  // Tombol Sign Up
                   ElevatedButton(
-                    onPressed: _signIn,
-                    child: const Text('Sign In'),
+                    onPressed: _signUp,
+                    child: const Text('Sign Up'),
                   ),
 
                   const SizedBox(height: 10),
 
-                  // Link menuju Sign Up
+                  // Link menuju Sign In
                   RichText(
                     text: TextSpan(
-                      text: 'Belum punya akun? ',
+                      text: 'Sudah punya akun? ',
                       style: const TextStyle(
                         fontSize: 16,
                         color: Colors.deepPurple,
                       ),
                       children: [
                         TextSpan(
-                          text: 'Daftar di sini.',
+                          text: 'Login di sini.',
                           style: const TextStyle(
                             color: Colors.blue,
                             decoration: TextDecoration.underline,
                           ),
                           recognizer: TapGestureRecognizer()
                             ..onTap = () {
-                              Navigator.pushNamed(context, '/signup');
+                              Navigator.pushReplacementNamed(
+                                context,
+                                '/signin',
+                              );
                             },
                         ),
                       ],
